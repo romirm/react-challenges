@@ -1,19 +1,15 @@
 @import "tailwindcss";
 
-body {
-  margin: 8px;
-  color: #000;
-  font-family: serif;
-}
+@layer base {
+  body {
+    @apply bg-slate-50 text-slate-900 antialiased;
+  }
 
-h1 {
-  margin-block: 0.67em;
-  font-size: 2em;
-  font-weight: bold;
-}
+  button:not(:disabled) {
+    @apply cursor-pointer;
+  }
 
-ul {
-  margin: 0;
-  padding: 0;
-  list-style: none;
+  :focus-visible {
+    @apply outline-2 outline-offset-4 outline-violet-700;
+  }
 }
