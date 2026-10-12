@@ -1,8 +1,14 @@
+import { useState } from 'react'
 import { CourseGrid } from './CourseList'
+import { terms, type Term } from './courses'
 import { useSchedule } from './data'
 
 export default function App() {
   const { schedule, error } = useSchedule()
+  const [term, setTerm] = useState<Term>('Fall')
+  const rows = Object.entries(schedule?.courses ?? {})
+  const visible = rows.filter(([, course]) => course.term === term)
+  const options = terms.filter(option => option !== 'Summer' || rows.some(([, course]) => course.term === 'Summer'))
   return (
     <>
       <header className="border-b border-slate-200 bg-white">
@@ -18,7 +24,16 @@ export default function App() {
         ) : (
           <>
             <h1 className="mb-6 text-3xl leading-tight font-bold tracking-tight sm:text-4xl">{schedule.title}</h1>
-            <CourseGrid visible={Object.entries(schedule.courses)} />
+            <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
+              <div role="group" aria-label="Term" className="flex flex-wrap gap-1 rounded-lg border border-slate-200 bg-white p-1">
+                {options.map(option => (
+                  <button type="button" key={option} aria-pressed={option === term}
+                    className={`rounded-md px-3 py-2 text-sm font-semibold ${option === term ? 'bg-violet-100 text-violet-950' : 'hover:bg-slate-100'}`}
+                    onClick={() => setTerm(option)}>{option}</button>
+                ))}
+              </div>
+            </div>
+            <CourseGrid visible={visible} />
           </>
         )}
       </main>
