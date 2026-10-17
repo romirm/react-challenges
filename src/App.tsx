@@ -6,9 +6,22 @@ import { useSchedule } from './data'
 export default function App() {
   const { schedule, error } = useSchedule()
   const [term, setTerm] = useState<Term>('Fall')
+  const [selected, setSelected] = useState<ReadonlySet<string>>(() => new Set())
   const rows = Object.entries(schedule?.courses ?? {})
   const visible = rows.filter(([, course]) => course.term === term)
   const options = terms.filter(option => option !== 'Summer' || rows.some(([, course]) => course.term === 'Summer'))
+
+  function toggle(id: string) {
+    setSelected(previous => {
+      const next = new Set(previous)
+      if (next.has(id)) next.delete(id)
+      else {
+        next.add(id)
+      }
+      return next
+    })
+  }
+
   return (
     <>
       <header className="border-b border-slate-200 bg-white">
@@ -33,7 +46,7 @@ export default function App() {
                 ))}
               </div>
             </div>
-            <CourseGrid visible={visible} />
+            <CourseGrid visible={visible} selected={selected} term={term} onToggle={toggle} />
           </>
         )}
       </main>
