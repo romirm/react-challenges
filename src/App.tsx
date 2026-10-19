@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { CourseGrid } from './CourseList'
+import { CourseGrid, CoursePlan } from './CourseList'
 import { terms, type Term } from './courses'
 import { useSchedule } from './data'
 
@@ -10,6 +10,7 @@ export default function App() {
   const rows = Object.entries(schedule?.courses ?? {})
   const visible = rows.filter(([, course]) => course.term === term)
   const options = terms.filter(option => option !== 'Summer' || rows.some(([, course]) => course.term === 'Summer'))
+  const planned = rows.filter(([id]) => selected.has(id))
 
   function toggle(id: string) {
     setSelected(previous => {
@@ -45,6 +46,7 @@ export default function App() {
                     onClick={() => setTerm(option)}>{option}</button>
                 ))}
               </div>
+              <CoursePlan courses={planned} />
             </div>
             <CourseGrid visible={visible} selected={selected} term={term} onToggle={toggle} />
           </>

@@ -1,6 +1,42 @@
+import { useRef } from 'react'
 import type { Course, Term } from './courses'
 
 type CourseRow = [id: string, course: Course]
+
+export function CoursePlan({ courses }: { courses: CourseRow[] }) {
+  const dialog = useRef<HTMLDialogElement>(null)
+  const close = () => dialog.current?.close()
+  return (
+    <>
+      <button type="button" className="rounded-lg bg-violet-800 px-4 py-2 font-semibold text-white hover:bg-violet-950"
+        onClick={() => dialog.current?.showModal()}>
+        Course plan <span className="ml-1 tabular-nums">{courses.length}</span>
+      </button>
+      <dialog ref={dialog} aria-labelledby="plan-title"
+        className="m-auto max-h-[85dvh] w-[min(32rem,calc(100%-2rem))] rounded-xl p-0 shadow-xl backdrop:bg-slate-950/55"
+        onClick={event => { if (event.target === event.currentTarget) close() }}>
+        <section className="space-y-4 p-6">
+          <div className="flex items-center justify-between gap-4">
+            <h2 id="plan-title" className="text-xl font-bold">Course plan</h2>
+            <button type="button" autoFocus className="rounded px-2 py-1 text-violet-800 underline" onClick={close}>Close</button>
+          </div>
+          {courses.length === 0 ? (
+            <p className="text-slate-700">No courses selected. Select a course card to add it to your plan.</p>
+          ) : (
+            <ul className="divide-y divide-slate-200">
+              {courses.map(([id, course]) => (
+                <li key={id} className="py-3">
+                  <p className="font-semibold">{course.term} CS {course.number} · {course.title}</p>
+                  <p className="text-sm text-slate-600">{course.meets || 'Time to be announced'}</p>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      </dialog>
+    </>
+  )
+}
 
 export function CourseGrid({ visible, selected, term, onToggle }: {
   visible: CourseRow[]
