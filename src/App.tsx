@@ -2,21 +2,26 @@ import { useState } from 'react'
 import { CourseGrid, CoursePlan } from './CourseList'
 import { terms, type Term } from './courses'
 import { useSchedule } from './data'
+import { hasTimeConflict } from './meetings'
 
 export default function App() {
   const { schedule, error } = useSchedule()
   const [term, setTerm] = useState<Term>('Fall')
   const [selected, setSelected] = useState<ReadonlySet<string>>(() => new Set())
   const rows = Object.entries(schedule?.courses ?? {})
+  const planned = rows.filter(([id]) => selected.has(id))
   const visible = rows.filter(([, course]) => course.term === term)
   const options = terms.filter(option => option !== 'Summer' || rows.some(([, course]) => course.term === 'Summer'))
-  const planned = rows.filter(([id]) => selected.has(id))
 
   function toggle(id: string) {
     setSelected(previous => {
       const next = new Set(previous)
       if (next.has(id)) next.delete(id)
       else {
+        const course = schedule?.courses[id]
+        if (!course || rows.some(([otherId, other]) => previous.has(otherId) && hasTimeConflict(course, other))) {
+          return previous
+        }
         next.add(id)
       }
       return next
@@ -48,7 +53,7 @@ export default function App() {
               </div>
               <CoursePlan courses={planned} />
             </div>
-            <CourseGrid visible={visible} selected={selected} term={term} onToggle={toggle} />
+            <CourseGrid visible={visible} planned={planned} selected={selected} term={term} onToggle={toggle} />
           </>
         )}
       </main>
