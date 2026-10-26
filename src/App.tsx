@@ -1,17 +1,26 @@
+import { createRootRoute, createRoute, createRouter, Link, Outlet, RouterProvider } from '@tanstack/react-router'
 import { useState } from 'react'
+import { CourseEditor, type CourseChanges } from './CourseEditor'
 import { CourseGrid, CoursePlan } from './CourseList'
 import { terms, type Term } from './courses'
 import { useSchedule } from './data'
 import { hasTimeConflict } from './meetings'
 
-export default function App() {
-  const { schedule, error } = useSchedule()
+function Scheduler() {
+  const { schedule: source, error } = useSchedule()
+  const [edits, setEdits] = useState<Record<string, CourseChanges>>({})
+  const schedule = source && {
+    ...source,
+    courses: Object.fromEntries(Object.entries(source.courses).map(([id, course]) => [id, { ...course, ...edits[id] }])),
+  }
+  const courseId = editRoute.useMatch({ shouldThrow: false })?.params.courseId
   const [term, setTerm] = useState<Term>('Fall')
   const [selected, setSelected] = useState<ReadonlySet<string>>(() => new Set())
   const rows = Object.entries(schedule?.courses ?? {})
   const planned = rows.filter(([id]) => selected.has(id))
   const visible = rows.filter(([, course]) => course.term === term)
   const options = terms.filter(option => option !== 'Summer' || rows.some(([, course]) => course.term === 'Summer'))
+  const editing = courseId ? schedule?.courses[courseId] : undefined
 
   function toggle(id: string) {
     setSelected(previous => {
@@ -32,14 +41,17 @@ export default function App() {
     <>
       <header className="border-b border-slate-200 bg-white">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 py-4 sm:px-6">
-          <a href="/" className="flex items-center gap-3 font-bold text-violet-950">
+          <Link to="/" className="flex items-center gap-3 font-bold text-violet-950">
             <img src="/calendar.svg" alt="" width="34" height="34" /> CS Course Scheduler
-          </a>
+          </Link>
         </div>
       </header>
       <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
         {error ? <p role="alert" className="text-red-800">{error}</p> : !schedule ? (
           <p role="status">Loading courses…</p>
+        ) : courseId ? (
+          !editing ? <p role="alert">Course not found. <Link to="/" className="underline">Back to courses</Link></p> :
+          <CourseEditor key={courseId} course={editing} onSave={changes => Promise.resolve(setEdits(previous => ({ ...previous, [courseId]: changes })))} />
         ) : (
           <>
             <h1 className="mb-6 text-3xl leading-tight font-bold tracking-tight sm:text-4xl">{schedule.title}</h1>
@@ -53,10 +65,26 @@ export default function App() {
               </div>
               <CoursePlan courses={planned} />
             </div>
-            <CourseGrid visible={visible} planned={planned} selected={selected} term={term} onToggle={toggle} />
+            <CourseGrid visible={visible} planned={planned} selected={selected} term={term} canEdit onToggle={toggle} />
           </>
         )}
       </main>
+      <Outlet />
     </>
   )
+}
+
+const rootRoute = createRootRoute({ component: Scheduler })
+const listRoute = createRoute({ getParentRoute: () => rootRoute, path: '/', component: () => null })
+const editRoute = createRoute({ getParentRoute: () => rootRoute, path: '/courses/$courseId/edit', component: () => null })
+const router = createRouter({ routeTree: rootRoute.addChildren([listRoute, editRoute]) })
+
+declare module '@tanstack/react-router' {
+  interface Register {
+    router: typeof router
+  }
+}
+
+export default function App() {
+  return <RouterProvider router={router} />
 }

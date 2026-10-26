@@ -1,6 +1,7 @@
+import { Link } from '@tanstack/react-router'
 import { useRef } from 'react'
-import { hasTimeConflict } from './meetings'
 import type { Course, Term } from './courses'
+import { hasTimeConflict } from './meetings'
 
 type CourseRow = [id: string, course: Course]
 
@@ -39,11 +40,12 @@ export function CoursePlan({ courses }: { courses: CourseRow[] }) {
   )
 }
 
-export function CourseGrid({ visible, planned, selected, term, onToggle }: {
+export function CourseGrid({ visible, planned, selected, term, canEdit, onToggle }: {
   visible: CourseRow[]
   planned: CourseRow[]
   selected: ReadonlySet<string>
   term: Term
+  canEdit: boolean
   onToggle: (id: string) => void
 }) {
   if (visible.length === 0) return <p>No courses this term.</p>
@@ -63,6 +65,11 @@ export function CourseGrid({ visible, planned, selected, term, onToggle }: {
               <span className="mt-auto pt-4 text-sm">{course.meets || 'Time to be announced'}</span>
               <span className="mt-2 text-sm font-semibold">{isSelected ? '✓ Selected' : conflicting ? 'Time conflict' : 'Add to plan'}</span>
             </button>
+            {canEdit && (
+              <Link to="/courses/$courseId/edit" params={{ courseId: id }}
+                className="mx-4 mb-3 self-start text-sm font-semibold text-violet-800 underline"
+                aria-label={`Edit CS ${course.number}`}>Edit course</Link>
+            )}
           </li>
         )
       })}
