@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { courseSchema } from './courses'
 import { hasTimeConflict, parseMeeting } from './meetings'
 
 describe('course meetings', () => {
@@ -22,4 +23,12 @@ describe('course meetings', () => {
     expect(hasTimeConflict(first, { term: 'Fall', meets: '' })).toBe(false)
   })
 
+  it('accepts blank meetings and validates course metadata', () => {
+    const course = { term: 'Fall', number: '213-2', title: 'AI', meets: '' }
+    expect(courseSchema.safeParse(course).success).toBe(true)
+    expect(courseSchema.safeParse({ ...course, term: 'Autumn' }).success).toBe(false)
+    expect(courseSchema.safeParse({ ...course, number: 'CS213' }).success).toBe(false)
+    expect(courseSchema.safeParse({ ...course, title: ' X ' }).success).toBe(false)
+    expect(courseSchema.safeParse({ ...course, meets: 'MWF 12:00-11:45' }).success).toBe(false)
+  })
 })
