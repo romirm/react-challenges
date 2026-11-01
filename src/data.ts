@@ -1,11 +1,35 @@
+import { initializeApp } from 'firebase/app'
+import { getDatabase, onValue, ref } from 'firebase/database'
 import { useEffect, useState } from 'react'
 import { catalogUrl, scheduleSchema, type Schedule } from './courses'
+
+const apiKey = import.meta.env.VITE_FIREBASE_API_KEY
+const app = apiKey ? initializeApp({
+  apiKey,
+  appId: import.meta.env.VITE_FIREBASE_APP_ID,
+  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN,
+  databaseURL: import.meta.env.VITE_FIREBASE_DATABASE_URL,
+  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID,
+}) : null
+const database = app ? getDatabase(app) : null
 
 export function useSchedule() {
   const [schedule, setSchedule] = useState<Schedule | null>(null)
   const [error, setError] = useState('')
 
   useEffect(() => {
+    if (database) {
+      return onValue(ref(database, 'schedule'), snapshot => {
+        const result = scheduleSchema.safeParse(snapshot.val())
+        if (result.success) {
+          setSchedule(result.data)
+          setError('')
+        } else {
+          setError('The course catalog could not be read.')
+        }
+      }, () => setError('The course catalog is unavailable. Try reloading the page.'))
+    }
+
     const request = new AbortController()
     void fetch(catalogUrl, { signal: request.signal })
       .then(response => {
