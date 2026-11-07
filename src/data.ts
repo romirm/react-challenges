@@ -1,7 +1,9 @@
 import { initializeApp } from 'firebase/app'
-import { getDatabase, onValue, ref } from 'firebase/database'
+import { getDatabase, onValue, ref, update } from 'firebase/database'
 import { useEffect, useState } from 'react'
 import { catalogUrl, scheduleSchema, type Schedule } from './courses'
+
+import type { CourseChanges } from './CourseEditor'
 
 const apiKey = import.meta.env.VITE_FIREBASE_API_KEY
 const app = apiKey ? initializeApp({
@@ -46,4 +48,9 @@ export function useSchedule() {
   }, [])
 
   return { schedule, error }
+}
+
+export async function saveCourse(id: string, changes: CourseChanges) {
+  if (!database) throw new Error('Firebase is unavailable')
+  await update(ref(database, `schedule/courses/${id}`), changes)
 }

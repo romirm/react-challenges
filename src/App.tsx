@@ -1,18 +1,13 @@
 import { createRootRoute, createRoute, createRouter, Link, Outlet, RouterProvider } from '@tanstack/react-router'
 import { useState } from 'react'
-import { CourseEditor, type CourseChanges } from './CourseEditor'
+import { CourseEditor } from './CourseEditor'
 import { CourseGrid, CoursePlan } from './CourseList'
 import { terms, type Term } from './courses'
-import { useSchedule } from './data'
+import { saveCourse, useSchedule } from './data'
 import { hasTimeConflict } from './meetings'
 
 function Scheduler() {
-  const { schedule: source, error } = useSchedule()
-  const [edits, setEdits] = useState<Record<string, CourseChanges>>({})
-  const schedule = source && {
-    ...source,
-    courses: Object.fromEntries(Object.entries(source.courses).map(([id, course]) => [id, { ...course, ...edits[id] }])),
-  }
+  const { schedule, error } = useSchedule()
   const courseId = editRoute.useMatch({ shouldThrow: false })?.params.courseId
   const [term, setTerm] = useState<Term>('Fall')
   const [selected, setSelected] = useState<ReadonlySet<string>>(() => new Set())
@@ -51,7 +46,7 @@ function Scheduler() {
           <p role="status">Loading courses…</p>
         ) : courseId ? (
           !editing ? <p role="alert">Course not found. <Link to="/" className="underline">Back to courses</Link></p> :
-          <CourseEditor key={courseId} course={editing} onSave={changes => Promise.resolve(setEdits(previous => ({ ...previous, [courseId]: changes })))} />
+          <CourseEditor key={courseId} course={editing} onSave={changes => saveCourse(courseId, changes)} />
         ) : (
           <>
             <h1 className="mb-6 text-3xl leading-tight font-bold tracking-tight sm:text-4xl">{schedule.title}</h1>
