@@ -3,11 +3,12 @@ import { useState } from 'react'
 import { CourseEditor } from './CourseEditor'
 import { CourseGrid, CoursePlan } from './CourseList'
 import { terms, type Term } from './courses'
-import { saveCourse, useSchedule } from './data'
+import { saveCourse, useAccess, useSchedule } from './data'
 import { hasTimeConflict } from './meetings'
 
 function Scheduler() {
   const { schedule, error } = useSchedule()
+  const access = useAccess()
   const courseId = editRoute.useMatch({ shouldThrow: false })?.params.courseId
   const [term, setTerm] = useState<Term>('Fall')
   const [selected, setSelected] = useState<ReadonlySet<string>>(() => new Set())
@@ -39,13 +40,26 @@ function Scheduler() {
           <Link to="/" className="flex items-center gap-3 font-bold text-violet-950">
             <img src="/calendar.svg" alt="" width="34" height="34" /> CS Course Scheduler
           </Link>
+          {access.enabled && (
+            <div className="flex flex-wrap items-center gap-3 text-sm">
+              {access.user && <span className="text-slate-700">{access.user.displayName || 'Signed in'}</span>}
+              <button type="button" disabled={!access.ready || access.busy}
+                className="rounded-lg border border-slate-300 px-3 py-2 font-semibold hover:bg-slate-50 disabled:opacity-60"
+                onClick={() => void access.toggleSignIn()}>
+                {access.user ? 'Sign out' : 'Sign in with Google'}
+              </button>
+            </div>
+          )}
         </div>
       </header>
       <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
+        {access.error && <p role="alert" className="mb-4 text-red-800">{access.error}</p>}
         {error ? <p role="alert" className="text-red-800">{error}</p> : !schedule ? (
           <p role="status">Loading courses…</p>
         ) : courseId ? (
           !editing ? <p role="alert">Course not found. <Link to="/" className="underline">Back to courses</Link></p> :
+          !access.ready ? <p role="status">Checking your access…</p> :
+          !access.canEdit ? <p role="alert">Sign in to edit courses. <Link to="/" className="underline">Back to courses</Link></p> :
           <CourseEditor key={courseId} course={editing} onSave={changes => saveCourse(courseId, changes)} />
         ) : (
           <>
@@ -60,7 +74,7 @@ function Scheduler() {
               </div>
               <CoursePlan courses={planned} />
             </div>
-            <CourseGrid visible={visible} planned={planned} selected={selected} term={term} canEdit onToggle={toggle} />
+            <CourseGrid visible={visible} planned={planned} selected={selected} term={term} canEdit={access.canEdit} onToggle={toggle} />
           </>
         )}
       </main>

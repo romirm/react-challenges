@@ -1,8 +1,8 @@
 import { initializeApp } from 'firebase/app'
+import { getAuth, GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signOut, type User } from 'firebase/auth'
 import { getDatabase, onValue, ref, update } from 'firebase/database'
 import { useEffect, useState } from 'react'
 import { catalogUrl, scheduleSchema, type Schedule } from './courses'
-
 import type { CourseChanges } from './CourseEditor'
 
 const apiKey = import.meta.env.VITE_FIREBASE_API_KEY
@@ -13,6 +13,7 @@ const app = apiKey ? initializeApp({
   databaseURL: import.meta.env.VITE_FIREBASE_DATABASE_URL,
   projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID,
 }) : null
+const auth = app ? getAuth(app) : null
 const database = app ? getDatabase(app) : null
 
 export function useSchedule() {
@@ -48,6 +49,43 @@ export function useSchedule() {
   }, [])
 
   return { schedule, error }
+}
+
+export function useAccess() {
+  const [user, setUser] = useState<User | null | undefined>(undefined)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+
+  useEffect(() => auth ? onAuthStateChanged(auth, nextUser => {
+    setUser(nextUser)
+  }) : undefined, [])
+
+  async function toggleSignIn() {
+    if (!auth || busy) return
+    setBusy(true)
+    setError('')
+    try {
+      if (user) {
+        await signOut(auth)
+      } else {
+        await signInWithPopup(auth, new GoogleAuthProvider())
+      }
+    } catch {
+      setError(user ? 'Sign-out failed. Try again.' : 'Google sign-in could not finish. Try again.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return {
+    enabled: auth !== null,
+    ready: !auth || user !== undefined,
+    user,
+    canEdit: Boolean(user),
+    busy,
+    error,
+    toggleSignIn,
+  }
 }
 
 export async function saveCourse(id: string, changes: CourseChanges) {
