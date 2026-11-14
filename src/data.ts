@@ -53,12 +53,26 @@ export function useSchedule() {
 
 export function useAccess() {
   const [user, setUser] = useState<User | null | undefined>(undefined)
+  const [checkedRole, setCheckedRole] = useState<{ uid: string; admin: boolean } | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const uid = user?.uid
 
   useEffect(() => auth ? onAuthStateChanged(auth, nextUser => {
+    setCheckedRole(null)
     setUser(nextUser)
   }) : undefined, [])
+
+  useEffect(() => {
+    if (!database || !uid) return
+    return onValue(ref(database, `admins/${uid}`),
+      snapshot => setCheckedRole({ uid, admin: snapshot.val() === true }),
+      () => {
+        setCheckedRole({ uid, admin: false })
+        setError('Could not check your administrator access.')
+      },
+    )
+  }, [uid])
 
   async function toggleSignIn() {
     if (!auth || busy) return
@@ -79,9 +93,9 @@ export function useAccess() {
 
   return {
     enabled: auth !== null,
-    ready: !auth || user !== undefined,
+    ready: !auth || (user !== undefined && (!uid || checkedRole?.uid === uid)),
     user,
-    canEdit: Boolean(user),
+    canEdit: Boolean(uid && checkedRole?.uid === uid && checkedRole.admin),
     busy,
     error,
     toggleSignIn,

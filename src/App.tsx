@@ -59,7 +59,7 @@ function Scheduler() {
         ) : courseId ? (
           !editing ? <p role="alert">Course not found. <Link to="/" className="underline">Back to courses</Link></p> :
           !access.ready ? <p role="status">Checking your access…</p> :
-          !access.canEdit ? <p role="alert">Sign in to edit courses. <Link to="/" className="underline">Back to courses</Link></p> :
+          !access.canEdit ? <p role="alert">An administrator must sign in to edit courses. <Link to="/" className="underline">Back to courses</Link></p> :
           <CourseEditor key={courseId} course={editing} onSave={changes => saveCourse(courseId, changes)} />
         ) : (
           <>

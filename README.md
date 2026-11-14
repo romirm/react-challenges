@@ -1,4 +1,10 @@
-# React Challenges Starter Template
+# CS Course Scheduler
+
+Run `npm ci` and `npm run dev`. The app uses the public Northwestern course catalog when Firebase is unconfigured. To use Firebase locally, copy `.env.example` to `.env.local` and supply the Firebase web app configuration. Use `npm run build` for Hosting and `npm exec -- vitest run` for the course validation and conflict tests.
+
+The database serves the public catalog at `/schedule`. A verified Google user can edit existing courses only when the project owner has set `/admins/<Firebase Auth UID>` to the boolean `true` in Realtime Database. The deployed database rules enforce this requirement independently of the app.
+
+## Starter template
 
 A starter template for doing [the React Challenges](https://courses.cs.northwestern.edu/394/guides/react-challenges.html). This template includes React, TypeScript, Vite, and Vitest for testing, as well as CoPilot instructions. There are a few files for the initial coding tasks the `docs` folder.
 
