@@ -5,6 +5,14 @@
         ".read": "auth != null && auth.uid === $uid && auth.token.email_verified === true"
       }
     },
+    "plans": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && auth.uid === $uid",
+        ".validate": "newData.hasChildren()",
+        "$courseId": { ".validate": "newData.val() === true" }
+      }
+    },
     "schedule": {
       ".read": true,
       "courses": {

@@ -40,12 +40,13 @@ export function CoursePlan({ courses }: { courses: CourseRow[] }) {
   )
 }
 
-export function CourseGrid({ visible, planned, selected, term, canEdit, onToggle }: {
+export function CourseGrid({ visible, planned, selected, term, canEdit, selectionDisabled, onToggle }: {
   visible: CourseRow[]
   planned: CourseRow[]
   selected: ReadonlySet<string>
   term: Term
   canEdit: boolean
+  selectionDisabled: boolean
   onToggle: (id: string) => void
 }) {
   if (visible.length === 0) return <p>No courses this term.</p>
@@ -57,7 +58,7 @@ export function CourseGrid({ visible, planned, selected, term, canEdit, onToggle
         const conflicting = !isSelected && planned.some(([, other]) => hasTimeConflict(course, other))
         return (
           <li key={id} className={`flex flex-col rounded-xl border bg-white shadow-sm ${isSelected ? 'border-violet-700 ring-1 ring-violet-700' : 'border-slate-300'}`}>
-            <button type="button" aria-pressed={isSelected} aria-disabled={conflicting}
+            <button type="button" aria-pressed={isSelected} aria-disabled={conflicting} disabled={selectionDisabled}
               className={`flex grow flex-col items-start rounded-xl p-4 text-left ${isSelected ? 'bg-violet-50' : 'hover:bg-slate-50'} ${conflicting ? 'cursor-not-allowed! text-slate-600' : ''}`}
               onClick={() => { if (!conflicting) onToggle(id) }}>
               <span className="text-sm font-semibold text-violet-900">CS {course.number}</span>

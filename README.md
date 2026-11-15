@@ -4,6 +4,8 @@ Run `npm ci` and `npm run dev`. The app uses the public Northwestern course cata
 
 The database serves the public catalog at `/schedule`. A verified Google user can edit existing courses only when the project owner has set `/admins/<Firebase Auth UID>` to the boolean `true` in Realtime Database. The deployed database rules enforce this requirement independently of the app.
 
+Use **Save plan** to keep your selection. Signed-in users save to their Firebase account. Guests save in the current browser.
+
 ## Starter template
 
 A starter template for doing [the React Challenges](https://courses.cs.northwestern.edu/394/guides/react-challenges.html). This template includes React, TypeScript, Vite, and Vitest for testing, as well as CoPilot instructions. There are a few files for the initial coding tasks the `docs` folder.

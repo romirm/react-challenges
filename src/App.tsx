@@ -5,13 +5,19 @@ import { CourseGrid, CoursePlan } from './CourseList'
 import { terms, type Term } from './courses'
 import { saveCourse, useAccess, useSchedule } from './data'
 import { hasTimeConflict } from './meetings'
+import { useSavedPlan } from './useSavedPlan'
 
 function Scheduler() {
-  const { schedule, error } = useSchedule()
   const access = useAccess()
+  const accountKey = access.user ? `account:${access.user.uid}` : 'guest'
+  return <SchedulerContent key={accountKey} access={access} />
+}
+
+function SchedulerContent({ access }: { access: ReturnType<typeof useAccess> }) {
+  const { schedule, error } = useSchedule()
   const courseId = editRoute.useMatch({ shouldThrow: false })?.params.courseId
   const [term, setTerm] = useState<Term>('Fall')
-  const [selected, setSelected] = useState<ReadonlySet<string>>(() => new Set())
+  const { selected, setSelected, loading: planLoading, saving, feedback, setFeedback, savePlan } = useSavedPlan(access.user?.uid)
   const rows = Object.entries(schedule?.courses ?? {})
   const planned = rows.filter(([id]) => selected.has(id))
   const visible = rows.filter(([, course]) => course.term === term)
@@ -19,6 +25,8 @@ function Scheduler() {
   const editing = courseId ? schedule?.courses[courseId] : undefined
 
   function toggle(id: string) {
+    if (planLoading || saving) return
+    setFeedback(null)
     setSelected(previous => {
       const next = new Set(previous)
       if (next.has(id)) next.delete(id)
@@ -72,9 +80,17 @@ function Scheduler() {
                     onClick={() => setTerm(option)}>{option}</button>
                 ))}
               </div>
-              <CoursePlan courses={planned} />
+              <div className="flex flex-wrap items-center gap-2">
+                <CoursePlan courses={planned} />
+                <button type="button" disabled={(access.enabled && access.user === undefined) || planLoading || saving}
+                  className="rounded-lg border border-slate-300 bg-white px-3 py-2 font-semibold disabled:opacity-60"
+                  onClick={() => void savePlan()}>
+                  {planLoading ? 'Loading plan…' : saving ? 'Saving plan…' : 'Save plan'}
+                </button>
+              </div>
             </div>
-            <CourseGrid visible={visible} planned={planned} selected={selected} term={term} canEdit={access.canEdit} onToggle={toggle} />
+            {feedback && <p role={feedback.error ? 'alert' : 'status'} className="mb-4">{feedback.message}</p>}
+            <CourseGrid visible={visible} planned={planned} selected={selected} term={term} canEdit={access.canEdit} selectionDisabled={planLoading || saving} onToggle={toggle} />
           </>
         )}
       </main>

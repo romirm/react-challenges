@@ -1,6 +1,6 @@
 import { initializeApp } from 'firebase/app'
 import { getAuth, GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signOut, type User } from 'firebase/auth'
-import { getDatabase, onValue, ref, update } from 'firebase/database'
+import { get, getDatabase, onValue, ref, set, update } from 'firebase/database'
 import { useEffect, useState } from 'react'
 import { catalogUrl, scheduleSchema, type Schedule } from './courses'
 import type { CourseChanges } from './CourseEditor'
@@ -105,4 +105,18 @@ export function useAccess() {
 export async function saveCourse(id: string, changes: CourseChanges) {
   if (!database) throw new Error('Firebase is unavailable')
   await update(ref(database, `schedule/courses/${id}`), changes)
+}
+
+export async function readUserPlan(uid: string) {
+  if (!database) throw new Error('Firebase is unavailable')
+  const snapshot = await get(ref(database, `plans/${uid}`))
+  return Object.entries(snapshot.val() ?? {})
+    .filter(([, selected]) => selected === true)
+    .map(([id]) => id)
+}
+
+export async function writeUserPlan(uid: string, ids: ReadonlySet<string>) {
+  if (!database) throw new Error('Firebase is unavailable')
+  const plan = Object.fromEntries(Array.from(ids, id => [id, true]))
+  await set(ref(database, `plans/${uid}`), plan)
 }
