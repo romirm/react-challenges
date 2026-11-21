@@ -6,6 +6,7 @@ import { terms, type Term } from './courses'
 import { saveCourse, useAccess, useSchedule } from './data'
 import { hasTimeConflict } from './meetings'
 import { useSavedPlan } from './useSavedPlan'
+import { WeeklyCalendar } from './WeeklyCalendar'
 
 function Scheduler() {
   const access = useAccess()
@@ -17,6 +18,7 @@ function SchedulerContent({ access }: { access: ReturnType<typeof useAccess> }) 
   const { schedule, error } = useSchedule()
   const courseId = editRoute.useMatch({ shouldThrow: false })?.params.courseId
   const [term, setTerm] = useState<Term>('Fall')
+  const [view, setView] = useState<'courses' | 'calendar'>('courses')
   const { selected, setSelected, loading: planLoading, saving, feedback, setFeedback, savePlan } = useSavedPlan(access.user?.uid)
   const rows = Object.entries(schedule?.courses ?? {})
   const planned = rows.filter(([id]) => selected.has(id))
@@ -90,7 +92,24 @@ function SchedulerContent({ access }: { access: ReturnType<typeof useAccess> }) 
               </div>
             </div>
             {feedback && <p role={feedback.error ? 'alert' : 'status'} className="mb-4">{feedback.message}</p>}
-            <CourseGrid visible={visible} planned={planned} selected={selected} term={term} canEdit={access.canEdit} selectionDisabled={planLoading || saving} onToggle={toggle} />
+            <div role="group" aria-label="View" className="mb-4 flex flex-wrap gap-2">
+              <button type="button" aria-pressed={view === 'courses'} onClick={() => setView('courses')}
+                className="rounded-md border border-slate-300 bg-white px-3 py-2 font-semibold aria-pressed:bg-violet-100">
+                Course list
+              </button>
+              <button type="button" aria-pressed={view === 'calendar'} onClick={() => setView('calendar')}
+                className="rounded-md border border-slate-300 bg-white px-3 py-2 font-semibold aria-pressed:bg-violet-100">
+                Weekly calendar
+              </button>
+            </div>
+            {view === 'calendar' ? (
+              <section aria-labelledby="calendar-title">
+                <h2 id="calendar-title" className="mb-3 text-xl font-bold">{term} weekly schedule</h2>
+                <WeeklyCalendar courses={planned.filter(([, course]) => course.term === term)} />
+              </section>
+            ) : (
+              <CourseGrid visible={visible} planned={planned} selected={selected} term={term} canEdit={access.canEdit} selectionDisabled={planLoading || saving} onToggle={toggle} />
+            )}
           </>
         )}
       </main>
