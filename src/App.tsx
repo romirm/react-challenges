@@ -18,11 +18,16 @@ function SchedulerContent({ access }: { access: ReturnType<typeof useAccess> }) 
   const { schedule, error } = useSchedule()
   const courseId = editRoute.useMatch({ shouldThrow: false })?.params.courseId
   const [term, setTerm] = useState<Term>('Fall')
+  const [search, setSearch] = useState('')
   const [view, setView] = useState<'courses' | 'calendar'>('courses')
   const { selected, setSelected, loading: planLoading, saving, feedback, setFeedback, savePlan } = useSavedPlan(access.user?.uid)
   const rows = Object.entries(schedule?.courses ?? {})
   const planned = rows.filter(([id]) => selected.has(id))
-  const visible = rows.filter(([, course]) => course.term === term)
+  const searchWords = search.toLowerCase().trim().split(/\s+/).filter(Boolean)
+  const visible = rows.filter(([, course]) => {
+    const searchable = `CS ${course.number} CS${course.number} ${course.title}`.toLowerCase()
+    return course.term === term && searchWords.every(word => searchable.includes(word))
+  })
   const options = terms.filter(option => option !== 'Summer' || rows.some(([, course]) => course.term === 'Summer'))
   const editing = courseId ? schedule?.courses[courseId] : undefined
 
@@ -108,7 +113,17 @@ function SchedulerContent({ access }: { access: ReturnType<typeof useAccess> }) 
                 <WeeklyCalendar courses={planned.filter(([, course]) => course.term === term)} />
               </section>
             ) : (
-              <CourseGrid visible={visible} planned={planned} selected={selected} term={term} canEdit={access.canEdit} selectionDisabled={planLoading || saving} onToggle={toggle} />
+              <>
+                <label className="mb-4 block max-w-sm font-semibold">
+                  Search courses
+                  <input type="search" value={search} onChange={event => setSearch(event.target.value)}
+                    placeholder="Course title or number"
+                    className="mt-1 block w-full rounded-lg border border-slate-400 bg-white px-3 py-2 font-normal" />
+                </label>
+                {searchWords.length > 0 && visible.length === 0 ? <p>No matching courses this term.</p> : (
+                  <CourseGrid visible={visible} planned={planned} selected={selected} term={term} canEdit={access.canEdit} selectionDisabled={planLoading || saving} onToggle={toggle} />
+                )}
+              </>
             )}
           </>
         )}
