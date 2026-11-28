@@ -28,14 +28,14 @@ export function WeeklyCalendar({ courses }: { courses: [string, Course][] }) {
   return (
     <div className="space-y-4">
       {meetings.length > 0 && (
-        <div className="overflow-x-auto rounded-lg border border-slate-300" role="region" aria-label="Weekly schedule" tabIndex={0}>
-          <div className="grid min-w-[56rem] grid-cols-7 divide-x divide-slate-300">
+        <div className="overflow-x-auto rounded-lg border border-slate-300 dark:border-slate-600" role="region" aria-label="Weekly schedule" tabIndex={0}>
+          <div className="grid min-w-[56rem] grid-cols-7 divide-x divide-slate-300 dark:divide-slate-600">
             {weekDays.map(day => (
-              <section key={day.key} aria-label={day.label} className="min-w-0 bg-white">
-                <h3 className="border-b border-slate-300 bg-slate-100 px-3 py-2 text-sm font-semibold">{day.label}</h3>
+              <section key={day.key} aria-label={day.label} className="min-w-0 bg-white dark:bg-slate-900">
+                <h3 className="border-b border-slate-300 dark:border-slate-600 bg-slate-100 dark:bg-slate-800 px-3 py-2 text-sm font-semibold">{day.label}</h3>
                 <ul className="space-y-2 p-2">
                   {meetings.filter(meeting => meeting.days.includes(day.key)).map(meeting => (
-                    <li key={meeting.id} className="rounded-md bg-violet-100 p-2 text-sm text-violet-950">
+                    <li key={meeting.id} className="rounded-md bg-violet-100 dark:bg-violet-950 p-2 text-sm text-violet-950 dark:text-violet-100">
                       <p className="font-semibold">CS {meeting.course.number}</p>
                       <p>{meeting.course.title}</p>
                       <p className="mt-1 tabular-nums">{formatTime(meeting.start)} – {formatTime(meeting.end)}</p>
