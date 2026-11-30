@@ -7,6 +7,7 @@ import { saveCourse, useAccess, useSchedule } from './data'
 import { hasTimeConflict } from './meetings'
 import { useSavedPlan } from './useSavedPlan'
 import { WeeklyCalendar } from './WeeklyCalendar'
+import { CalendarExport } from './CalendarDownload'
 import { ThemeButton } from './ThemeButton'
 
 function Scheduler() {
@@ -24,6 +25,7 @@ function SchedulerContent({ access }: { access: ReturnType<typeof useAccess> }) 
   const { selected, setSelected, loading: planLoading, saving, feedback, setFeedback, savePlan } = useSavedPlan(access.user?.uid)
   const rows = Object.entries(schedule?.courses ?? {})
   const planned = rows.filter(([id]) => selected.has(id))
+  const termPlan = planned.filter(([, course]) => course.term === term)
   const searchWords = search.toLowerCase().trim().split(/\s+/).filter(Boolean)
   const visible = rows.filter(([, course]) => {
     const searchable = `CS ${course.number} CS${course.number} ${course.title}`.toLowerCase()
@@ -114,7 +116,8 @@ function SchedulerContent({ access }: { access: ReturnType<typeof useAccess> }) 
             {view === 'calendar' ? (
               <section aria-labelledby="calendar-title">
                 <h2 id="calendar-title" className="mb-3 text-xl font-bold">{term} weekly schedule</h2>
-                <WeeklyCalendar courses={planned.filter(([, course]) => course.term === term)} />
+                <WeeklyCalendar courses={termPlan} />
+                <CalendarExport key={term} courses={termPlan} term={term} />
               </section>
             ) : (
               <>
